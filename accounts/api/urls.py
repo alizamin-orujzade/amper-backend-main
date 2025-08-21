@@ -15,6 +15,8 @@ urlpatterns = [
     path("delete/check/<uuid>/", views.ProfileDeleteCheckView.as_view(), name="delete_account_check"),
     path("reset/password/check/<uuid>/", views.ResetPasswordCheckView.as_view(), name="password_reset_check"),
     path("reset/password/complete/<uuid>/", views.ResetPasswordCompleteView.as_view(), name="password_reset_complete"),
+    path("activate/<uidb64>/<token>/", views.ActivateAccountView.as_view(), name="activate"),
+
 ]
 
 

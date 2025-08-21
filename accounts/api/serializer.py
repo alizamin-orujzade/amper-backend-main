@@ -6,6 +6,8 @@ from django.utils.encoding import smart_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model, authenticate
+from ..utils import AccountActivationTokenGenerator
+from services.convertor import UUIDConvertor
 
 User = get_user_model()
 
@@ -96,20 +98,38 @@ class RegisterSerializer(serializers.ModelSerializer):
         return super().validate(attrs)
 
     def create(self, validated_data):
+        account_activation_token = AccountActivationTokenGenerator()
+
         password_confirm = validated_data.pop("password_confirm")
         user = User.objects.create(
             **validated_data,
             is_active=False,
-            activation_code=CodeGenerator().create_user_activation_code(size=6, model_=User)
+            # activation_code=CodeGenerator().create_user_activation_code(size=6, model_=User)
         )
         # Activation mail
+        # send_mail(
+        #     "Amper",
+        #     f"Your activation code: {user.activation_code}",
+        #     settings.EMAIL_HOST_USER,
+        #     [user.email],
+        #     fail_silently=True
+        # )
+
+        print("baslaaaaaaa------------------------")
+        uid = UUIDConvertor.encode(user.id)
+        token = account_activation_token.make_token(user)
+        activate_url = f"http://localhost:8000/api/accounts/activate/{uid}/{token}/"
+
+        # mail göndər
         send_mail(
-            "Coffee Garden",
-            f"Your activation code: {user.activation_code}",
+            "Amper",
+            f"Your activation code: {activate_url}",
             settings.EMAIL_HOST_USER,
             [user.email],
-            fail_silently=True
+            fail_silently=False
         )
+        print("bitdiiiiiiiiiiiiiiiiiiiiiiiiii-------------")
+
         user.set_password(password_confirm)
         user.save()
         return user
@@ -149,6 +169,24 @@ class ActivationSerializer(serializers.ModelSerializer):
             "access": str(token.access_token)
         }
         return repr_
+    
+class ActivationSerializerWithLink(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("email", "is_active")
+        extra_kwargs = {
+            "email": {"read_only": True},
+            "is_active": {"read_only": True},
+        }
+    
+    def validate(self, attrs):
+        
+
+        return super().validate(attrs)
+
+
+
+
 
 
 class ResetPasswordSerializer(serializers.ModelSerializer):
@@ -182,7 +220,7 @@ class ResetPasswordSerializer(serializers.ModelSerializer):
         user.save()
         # send code to email
         send_mail(
-            "Coffee Garden",
+            "Amper",
             f"Your reset code: {user.activation_code}",
             settings.EMAIL_HOST_USER,
             [user.email],
@@ -358,7 +396,7 @@ class ProfileDeleteSerializer(serializers.ModelSerializer):
         )
         user.save()
         send_mail(
-            "Coffee Garden",
+            "Amper",
             f" Delete Account\nYour account delete code: {user.activation_code}",
             settings.EMAIL_HOST_USER,
             [user.email],

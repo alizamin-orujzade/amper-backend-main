@@ -1,4 +1,4 @@
-from rest_framework import generics
+from rest_framework import generics, status
 from django.utils.encoding import smart_str
 from rest_framework.response import Response
 from django.contrib.auth import get_user_model
@@ -10,6 +10,7 @@ from .serializer import (
     ProfileEditSerializer, ProfileDeleteSerializer, ProfileDeleteCheckSerializer,
     UserSerializer
 )
+from services.convertor import UUIDConvertor
 
 
 User = get_user_model()
@@ -32,7 +33,7 @@ class ActivationView(generics.UpdateAPIView):
 
     def get_object(self):
         uuid = self.kwargs.get(self.lookup_field)
-        id_ = smart_str(urlsafe_base64_decode(uuid))
+        id_ = UUIDConvertor.decode(uuid)
         return User.objects.get(id=id_)
 
 
@@ -48,7 +49,7 @@ class ResetPasswordCheckView(generics.UpdateAPIView):
 
     def get_object(self):
         uuid = self.kwargs.get("uuid")
-        id_ = smart_str(urlsafe_base64_decode(uuid))
+        id_ = UUIDConvertor.decode(uuid)
         return User.objects.get(id=id_)
 
 
@@ -59,7 +60,7 @@ class ResetPasswordCompleteView(generics.UpdateAPIView):
 
     def get_object(self):
         uuid = self.kwargs.get("uuid")
-        id_ = smart_str(urlsafe_base64_decode(uuid))
+        id_ = UUIDConvertor.decode(uuid)
         return User.objects.get(id=id_)
 
 
@@ -112,7 +113,24 @@ class GetUserView(generics.RetrieveAPIView):
     def get_object(self):
         return self.request.user
 
+from rest_framework.views import APIView
+from ..utils import AccountActivationTokenGenerator
 
+
+class ActivateAccountView(APIView):
+    def get(self, request, uidb64, token):
+        account_activation_token = AccountActivationTokenGenerator()
+        try:
+            uid = UUIDConvertor.decode(uidb64)
+            user = User.objects.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            user = None
+
+        if user and account_activation_token.check_token(user, token):
+            user.is_active = True
+            user.save()
+            return Response({"message": "Hesab uğurla aktivləşdirildi ✅"}, status=status.HTTP_200_OK)
+        return Response({"error": "Aktivasiya linki keçərsizdir ❌"}, status=status.HTTP_400_BAD_REQUEST)
 
 
 
