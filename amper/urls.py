@@ -8,7 +8,7 @@ from drf_yasg.views import get_schema_view
 
 urlpatterns = [
    path('admin/', admin.site.urls),
-   path("user/", include("accounts.api.urls")),
+   path("api/account/", include("accounts.api.urls")),
    path("policies/", include("policies.api.urls")),
    path("stations/", include("stations.api.urls")),
 
