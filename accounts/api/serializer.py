@@ -8,6 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model, authenticate
 from ..utils import AccountActivationTokenGenerator
 from services.convertor import UUIDConvertor
+from django.urls import reverse_lazy
 
 User = get_user_model()
 
@@ -61,7 +62,6 @@ class LoginSerializer(serializers.ModelSerializer):
 class RegisterSerializer(serializers.ModelSerializer):
     email = serializers.CharField()
     name = serializers.CharField(required=True, write_only=True)
-    surname = serializers.CharField(required=True, write_only=True)
     password = serializers.CharField(required=True, write_only=True, style={"input_type": "password"})
     password_confirm = serializers.CharField(required=True, write_only=True, style={"input_type": "password"})
 
@@ -70,21 +70,23 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = (
             "email",
             "name",
-            "surname",
+            "mobile",
             "password",
             "password_confirm",
         )
+        extra_kwargs = {
+            "mobile": {"required": True}
+        }
 
     def validate(self, attrs):
         email = attrs.get("email")
         name = attrs.get("name").strip()
-        surname = attrs.get("surname").strip()
         password = attrs.get("password").strip()
         password_confirm = attrs.get("password_confirm").strip()
 
         if User.objects.filter(email=email).exists():
             raise serializers.ValidationError({"error": "This email already exists."})
-        if not name.isalpha() or not surname.isalpha():
+        if not name.isalpha():
             raise serializers.ValidationError({"error": "Name and surname must consist of letters only."})
         if password != password_confirm:
             raise serializers.ValidationError({"error": "Passwords did not match."})
@@ -115,20 +117,25 @@ class RegisterSerializer(serializers.ModelSerializer):
         #     fail_silently=True
         # )
 
-        print("baslaaaaaaa------------------------")
         uid = UUIDConvertor.encode(user.id)
         token = account_activation_token.make_token(user)
-        activate_url = f"http://localhost:8000/api/accounts/activate/{uid}/{token}/"
+
+        activate_url = reverse_lazy(
+            "accounts_api:activate",
+            kwargs={"uidb64": uid, "token": token}
+        )
+
+        request = self.context.get("request")
+        full_activate_url = request.build_absolute_uri(activate_url)
 
         # mail göndər
         send_mail(
             "Amper",
-            f"Your activation code: {activate_url}",
+            f"Your activation link: {full_activate_url}",
             settings.EMAIL_HOST_USER,
             [user.email],
             fail_silently=False
         )
-        print("bitdiiiiiiiiiiiiiiiiiiiiiiiiii-------------")
 
         user.set_password(password_confirm)
         user.save()
@@ -136,8 +143,12 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         repr_ = super().to_representation(instance)
-        uuid = urlsafe_base64_encode(smart_bytes(instance.id))
-        repr_["uuid"] = uuid
+
+        token = RefreshToken.for_user(instance)
+        repr_["tokens"] = {
+            "refresh": str(token),
+            "access": str(token.access_token)
+        }
         return repr_
 
 
@@ -169,24 +180,6 @@ class ActivationSerializer(serializers.ModelSerializer):
             "access": str(token.access_token)
         }
         return repr_
-    
-class ActivationSerializerWithLink(serializers.ModelSerializer):
-    class Meta:
-        model = User
-        fields = ("email", "is_active")
-        extra_kwargs = {
-            "email": {"read_only": True},
-            "is_active": {"read_only": True},
-        }
-    
-    def validate(self, attrs):
-        
-
-        return super().validate(attrs)
-
-
-
-
 
 
 class ResetPasswordSerializer(serializers.ModelSerializer):

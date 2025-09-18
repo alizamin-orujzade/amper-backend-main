@@ -18,7 +18,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     name = models.CharField(max_length=250, blank=True, null=True)
     surname = models.CharField(max_length=250, blank=True, null=True)
     logo = models.ImageField(upload_to=upload_to, blank=True, null=True)
-    mobile = PhoneNumberField(blank=True, null=True)
+    mobile = PhoneNumberField(blank=True, null=True, unique=True)
     gender = models.CharField(max_length=25, blank=True, null=True, choices=GENDER_CHOICES)
 
     slug = models.SlugField(unique=True)

@@ -4,7 +4,6 @@ import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
@@ -12,10 +11,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-b6teawk%))x8f%oll7o7b4^z79f06gfnoy#cs!^+y*ljqmi+ob'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False if os.environ.get('DEBUG') else True
 
 ALLOWED_HOSTS = []
-
 
 # Application definition
 
@@ -78,7 +76,6 @@ WSGI_APPLICATION = 'amper.wsgi.application'
 
 AUTH_USER_MODEL = "accounts.User"
 
-
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
@@ -87,14 +84,13 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ.get('POSTGRES_DB', 'amper_db'),
         'USER': os.environ.get('POSTGRES_USER', 'postgres'),
-        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'elizamin2000'),
+        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'elizamin77'),
         'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
-        'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+        'PORT': os.environ.get('POSTGRES_PORT', '5151'),
     }
 }
 
 # DATABASE_ROUTERS = ['services.FailoverRouter']
-
 
 
 # Password validation
@@ -115,7 +111,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
 
@@ -126,7 +121,6 @@ TIME_ZONE = 'Asia/Baku'
 USE_I18N = True
 
 USE_TZ = True
-
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
@@ -147,15 +141,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
-
-EMAIL_HOST="smtp.gmail.com"
-EMAIL_HOST_USER="lenovopc246@gmail.com"
-EMAIL_HOST_PASSWORD="tmxaylyszsukpztr"
-EMAIL_PORT=587
-EMAIL_USE_TLS=True
-EMAIL_USE_SSL=False
-USE_CREDENTIALS=True
-
-
-
-
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_HOST_USER = "lenovopc246@gmail.com"
+EMAIL_HOST_PASSWORD = "tmxaylyszsukpztr"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_USE_SSL = False
+USE_CREDENTIALS = True
