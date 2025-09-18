@@ -1,53 +1,146 @@
-version: '3.1'
-
+version: '3'
 
 services:
-  db:
-    image: postgres
-    restart: always
+  postgres:
+    container_name: postgres-db
+    image: postgres:13-alpine
     ports:
-      - "5432:5432"
-    env_file: .env
-
+      - "5550:5432"
     volumes:
-      - ./database:/var/lib/postgresql/data
-  pgadmin:
-    image: dpage/pgadmin4
-    container_name: amper-pgadmin #you can change this
-    depends_on:
-      - db
-    ports:
-      - "5051:80"
+      - postgres_data:/var/lib/postgresql/data
+    env_file: .env
     environment:
-      PGADMIN_DEFAULT_EMAIL: amper01@gmail.com
-      PGADMIN_DEFAULT_PASSWORD: amper1234
-    restart: always
+      - LC_ALL=C.UTF-8
+
   web:
-    container_name: amper
+    container_name: AMPER_BACKEND
     build: .
-    command: gunicorn --bind 0.0.0.0:8000 glasstechsales.wsgi
-    volumes:
-      - ./media:/code/media
-      - ./static:/code/static
-    ports:
-      - 8000:8000
-    depends_on:
-      - 'pgadmin'
+    restart: always
     env_file: .env
-  nginx:
-    build: ./nginx
-    restart: always
-    ports:
-      - 80:80
+    environment:
+      - POSTGRES_DB=amper
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - VIRTUAL_HOST=localhost
+      - VIRTUAL_PORT=8000
+      - TIMEOUT=300
+      - HTTP_PORT=9000
+      - STATS_PORT=9001
     volumes:
-      - ./static/:/code/static/
-      - ./media/:/code/media/
-    depends_on:
-      - web
-
-  adminer:
-    image: adminer
-    restart: always
+      - .:/code
     ports:
-      - 8080:8080
+      - "9000:9000"
+    depends_on:
+      - postgres
 
+volumes:
+  postgres_data:
+
+# networks:
+#   default:
+#     external:
+#       name: nginx-proxy
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# version: '3.8'
+
+# services:
+#   postgres:
+#     container_name: postgres-db
+#     image: postgres:13-alpine
+#     ports:
+#       - "5550:5432"
+#     volumes:
+#       - postgres_data:/var/lib/postgresql/data
+#     env_file: .env
+#     environment:
+#       - LC_ALL=C.UTF-8
+#     networks:
+#       - amper_network
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U postgres"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+
+#   web:
+#     container_name: AMPER_BACKEND
+#     build: .
+#     restart: always
+#     env_file: .env
+#     environment:
+#       # Override .env for Docker network
+#       - POSTGRES_HOST=postgres
+#       - POSTGRES_PORT=5432
+#       # Static files configuration
+#       - STATIC_ROOT=/code/staticfiles
+#       - MEDIA_ROOT=/code/media
+#       - TIMEOUT=300
+#     volumes:
+#       - static_volume:/code/staticfiles  # Changed path
+#       - media_volume:/code/media
+#     ports:
+#       - "9000:9000"
+#     depends_on:
+#       postgres:
+#         condition: service_healthy
+#     command: /entrypoint.sh
+#     networks:
+#       - amper_network
+
+#   amper_nginx:
+#     container_name: amper_nginx
+#     build:
+#       context: ./docker/nginx
+#       dockerfile: Dockerfile
+#     ports:
+#       - "1100:80"
+#     volumes:
+#       - static_volume:/static  # Nginx'in beklediği path
+#       - media_volume:/media
+#     depends_on:
+#       - web
+#     restart: always
+#     networks:
+#       - amper_network
+
+# volumes:
+#   postgres_data:
+#   static_volume:
+#   media_volume:
+
+# networks:
+#   amper_network:
+#     driver: bridge  # external yerine bridge kullan
