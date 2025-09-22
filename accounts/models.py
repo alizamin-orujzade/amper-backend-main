@@ -47,9 +47,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = CodeGenerator.create_slug_shortcode_for_user(size=20, model_=self.__class__)
-        if not self.logo:
-            default_logo_path = "static/user/user.jpg"
-            self.logo.save("default_user_logo.jpg", open(default_logo_path, "rb"), save=False)
+        # if not self.logo:
+        #     default_logo_path = "static/user/user.jpg"
+        #     self.logo.save("default_user_logo.jpg", open(default_logo_path, "rb"), save=False)
         return super(User, self).save(*args, **kwargs)
 
 

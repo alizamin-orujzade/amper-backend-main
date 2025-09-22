@@ -106,16 +106,16 @@ class RegisterSerializer(serializers.ModelSerializer):
         user = User.objects.create(
             **validated_data,
             is_active=False,
-            # activation_code=CodeGenerator().create_user_activation_code(size=6, model_=User)
+            activation_code=CodeGenerator().create_user_activation_code(size=6, model_=User)
         )
         # Activation mail
-        # send_mail(
-        #     "Amper",
-        #     f"Your activation code: {user.activation_code}",
-        #     settings.EMAIL_HOST_USER,
-        #     [user.email],
-        #     fail_silently=True
-        # )
+        send_mail(
+            "Amper",
+            f"Your activation code: {user.activation_code}",
+            settings.EMAIL_HOST_USER,
+            [user.email],
+            fail_silently=True
+        )
 
         uid = UUIDConvertor.encode(user.id)
         token = account_activation_token.make_token(user)
@@ -125,30 +125,36 @@ class RegisterSerializer(serializers.ModelSerializer):
             kwargs={"uidb64": uid, "token": token}
         )
 
-        request = self.context.get("request")
-        full_activate_url = request.build_absolute_uri(activate_url)
+        # request = self.context.get("request")
+        # full_activate_url = request.build_absolute_uri(activate_url)
 
-        # mail göndər
-        send_mail(
-            "Amper",
-            f"Your activation link: {full_activate_url}",
-            settings.EMAIL_HOST_USER,
-            [user.email],
-            fail_silently=False
-        )
+        # # mail göndər
+        # send_mail(
+        #     "Amper",
+        #     f"Your activation link: {full_activate_url}",
+        #     settings.EMAIL_HOST_USER,
+        #     [user.email],
+        #     fail_silently=False
+        # )
 
         user.set_password(password_confirm)
         user.save()
         return user
 
+    # def to_representation(self, instance):
+    #     repr_ = super().to_representation(instance)
+
+    #     token = RefreshToken.for_user(instance)
+    #     repr_["tokens"] = {
+    #         "refresh": str(token),
+    #         "access": str(token.access_token)
+    #     }
+    #     return repr_
+
     def to_representation(self, instance):
         repr_ = super().to_representation(instance)
-
-        token = RefreshToken.for_user(instance)
-        repr_["tokens"] = {
-            "refresh": str(token),
-            "access": str(token.access_token)
-        }
+        uuid = urlsafe_base64_encode(smart_bytes(instance.id))
+        repr_["uuid"] = uuid
         return repr_
 
 
