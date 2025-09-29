@@ -458,8 +458,8 @@ class ResendSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         uuid = self.context.get("uuid")
         try:
-            id_ = self.get_uuid(uuid)
-            user = User.objects.get(id=id_)
+            id_ = UUIDConvertor.decode(uuid)
+            user = User.objects.get(id=int(id_))
         except:           
             raise serializers.ValidationError({"error": "Invalid uuid."})
         if user.is_active:
@@ -472,11 +472,7 @@ class ResendSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         uuid = self.context.get("uuid")
-        try:
-            id_ = self.get_uuid(uuid)
-            user = User.objects.get(id=id_)
-        except:           
-            raise serializers.ValidationError({"error": "Invalid uuid."})
+        user = User.objects.get(id=UUIDConvertor.decode(uuid))
         user.activation_code = CodeGenerator().create_user_activation_code(
             size=6, model_=User
         )
