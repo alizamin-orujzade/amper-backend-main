@@ -439,3 +439,53 @@ class UserSerializer(serializers.ModelSerializer):
             "full_name",
             "logo"
         )
+
+
+
+class ResendSerializer(serializers.ModelSerializer):
+    uuid = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = (
+            "uuid",
+            "email",
+        )
+        extra_kwargs = {
+            "email": {"read_only": True}
+        }
+    
+    def validate(self, attrs):
+        uuid = self.context.get("uuid")
+        try:
+            id_ = self.get_uuid(uuid)
+            user = User.objects.get(id=id_)
+        except:           
+            raise serializers.ValidationError({"error": "Invalid uuid."})
+        if user.is_active:
+            raise serializers.ValidationError({"error": "This account is already active."})
+        return super().validate(attrs)
+
+    def get_uuid(self, obj):
+        uuid = urlsafe_base64_encode(smart_bytes(obj.id))
+        return uuid
+
+    def create(self, validated_data):
+        uuid = self.context.get("uuid")
+        try:
+            id_ = self.get_uuid(uuid)
+            user = User.objects.get(id=id_)
+        except:           
+            raise serializers.ValidationError({"error": "Invalid uuid."})
+        user.activation_code = CodeGenerator().create_user_activation_code(
+            size=6, model_=User
+        )
+        user.save()
+        send_mail(
+            "Amper",
+            f"Your code: {user.activation_code}",
+            settings.EMAIL_HOST_USER,
+            [user.email],
+            fail_silently=True
+        )
+        return user

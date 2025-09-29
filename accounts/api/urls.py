@@ -14,6 +14,7 @@ urlpatterns = [
     path("activation/<uuid>/", views.ActivationView.as_view(), name="activation"),
     path("reset/password/", views.ResetPasswordView.as_view(), name="password_reset"),
     path("change/password/", views.ChangePasswordView.as_view(), name="password_change"),
+    path("resend/activation/<uuid>/", views.ProfileReSendView.as_view(), name="resend_activation"),
     # path("activate/<uidb64>/<token>/", views.ActivateAccountView.as_view(), name="activate"),
     path("delete/check/<uuid>/", views.ProfileDeleteCheckView.as_view(), name="delete_account_check"),
     path("reset/password/check/<uuid>/", views.ResetPasswordCheckView.as_view(), name="password_reset_check"),

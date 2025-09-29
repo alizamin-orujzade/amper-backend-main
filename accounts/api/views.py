@@ -8,7 +8,7 @@ from .serializer import (
     LoginSerializer, RegisterSerializer, ActivationSerializer, ResetPasswordSerializer,
     ResetPasswordCheckSerializer, ResetPasswordCompleteSerializer, ChangePasswordSerializer,
     ProfileEditSerializer, ProfileDeleteSerializer, ProfileDeleteCheckSerializer,
-    UserSerializer
+    UserSerializer, ResendSerializer
 )
 from services.convertor import UUIDConvertor
 
@@ -89,6 +89,17 @@ class ProfileDeleteView(generics.CreateAPIView):
 
     def post(self, request, *args, **kwargs):
         serializer = self.serializer_class(data=request.data, context={"user": request.user})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+    
+class ProfileReSendView(generics.CreateAPIView):
+    queryset = User.objects.filter(is_active=False)
+    serializer_class = ResendSerializer
+    lookup_field = "uuid"
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.serializer_class(data=request.data, context={"uuid": kwargs.get("uuid")})
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
